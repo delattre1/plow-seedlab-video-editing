@@ -1146,8 +1146,9 @@ loudness-normalized, and the file starts clean (no black first frame) with audio
 - One frame from the middle of every beat was extracted and **looked at by you**: it shows the still that
   beat calls for, and no head or face is cut off by the frame edge.
 - `OUT_DIR/manifest.json` records, per beat: the approved text, voice **name** (never a key), audio length,
-  the still(s) with source + timestamp + license, and the cut times; plus the approval record (who, when),
-  for a cloned voice that person's own yes (F4.1), characters spent on TTS, and every Verify number.
+  the time of its TTS call, the still(s) with source + timestamp + license, and the cut times; plus the approval
+  record (who, when, link to their message), for a cloned voice that person's own yes too (F4.1), characters
+  spent on TTS, and every Verify number.
   `OUT_DIR/CREDITS.txt` lists every source and its license.
 
 ## Flow-4 Inputs
@@ -1184,25 +1185,26 @@ Split the script into 3–6 beats: one idea per beat, about 8–25 s spoken each
 5–8 s beats; 3 beats is still the minimum), cut at sentence ends. Give
 each beat its still(s) from `STILLS`. Show the beat list (text + which picture) to the approver.
 **HARD GATE: no voice is generated before the approver says yes to this exact text.** A changed word is a
-new approval. Record the approval (who, when, the text's sha256) in the manifest. The text's sha256 is that
-of all beat texts in order, joined with one newline, in UTF-8. If `APPROVAL` already names the approver and
-the exact text, record it and proceed.
+new approval. Record the approval (who, when, a link to their message, the text's sha256) in the manifest.
+The text's sha256 is that of all beat texts in order, joined with one newline, in UTF-8. If `APPROVAL`
+already names the approver and the exact text, record it and proceed.
 **Cloned voice of a real person = speech in that person's name:** that person must ALSO say yes to the
 exact text, **personally**, separately from the project owner. An agent may carry the text to them and record
 their yes, but an agent's yes never stands in for theirs. Two approvals, both recorded side by side (who,
-when, text sha256, and who relayed it); generate nothing in that voice until both are in. Drafting and
+when, link, text sha256, and who relayed it); generate nothing in that voice until both are in. Drafting and
 previewing with a stock voice is fine meanwhile.
 
 ### F4.2 — Voice per beat, with timing
-**Before the first call in a cloned voice**, compute the text's sha256 again (F4.1) and match it with that
-person's yes in the manifest. If no yes matches, make no call and stop with
+**Before the first call**, look `VOICE` up in the TTS account and write in the manifest whether it is a clone of a
+real person (ElevenLabs: `category`). Compute the text's sha256 again (F4.1) and match it with the approver's
+yes and, for a clone, with that person's own yes. If one is missing, make no call and stop with
 `BLOCKED_REASON=<whose yes is missing>`.
 
 One TTS call per beat, the **with-timestamps** variant (character or word alignment), so every beat has
 its own audio file and its own alignment JSON. Same voice, model and settings for every beat. Normalize
 every beat to the same loudness target (two-pass `loudnorm`, −16 LUFS / −1.5 dBTP), 48 kHz stereo. End
 each beat on **0.3 s** of silence after its last word (the seed's pad-end rule) and start it with none.
-Record characters spent.
+Record characters spent and the time of each call.
 
 ### F4.3 — Stills
 - **From a video:** grab at full source resolution with an *accurate* seek (seek after the input, or decode
@@ -1240,9 +1242,9 @@ file path, length, characters spent, and the Verify numbers. Then print `SEED_RE
   an independent STT (another vendor/model) is reachable, run it too. Where the two disagree on a word,
   list each disputed word with its timestamp in the manifest and the report, so a person listens there;
   never average the disagreement away.
-- **Cloned voice:** the manifest says whether `VOICE` is a clone of a real person, as the TTS account lists
-  it. For a clone, it holds that person's own yes, given before the first call in that voice, and its sha256
-  matches the one computed again from the delivered beats (F4.1). Else FAIL: go back to F4.1.
+- **Approvals:** the manifest holds the approver's yes and, for a clone, that person's own yes, each with a link
+  to the message they wrote. Each sha256 matches the delivered beats (F4.1), and each yes is earlier than the
+  call that made each beat. Else FAIL: go back to F4.1, then make the voice again.
 - **Pictures:** extract the middle frame of every beat; open each one and confirm it is the still that beat
   calls for and that no head is cut off. Write what you saw per beat into the manifest.
 - **Length:** delivered duration == sum of beat clip durations ± 0.1 s.
