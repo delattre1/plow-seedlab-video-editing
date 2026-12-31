@@ -1155,7 +1155,7 @@ loudness-normalized, and the file starts clean (no black first frame) with audio
 | name | required | default | detect | ask |
 |---|---|---|---|---|
 | `SCRIPT` | yes | none | a `.txt`/`.md` with the narration | "Path to the narration script (or paste it). I will split it into beats for your approval." |
-| `APPROVAL` | yes | none | an approval line in the script file or in the run's instructions (who, when) | "Who approves the beat text before any voice is generated? I generate nothing until they say yes." |
+| `APPROVAL` | yes | none | an approval line in the script file or in the run's instructions (who, when, link to their message) | "Who approves the beat text before any voice is generated? I generate nothing until they say yes." |
 | `VOICE` | yes | none | a voice name/id the TTS account lists | "Which voice? It must be one you have the right to use. A clone of a real person needs that person's own yes on this exact script." |
 | `TTS_KEY_FILE` | yes | `~/.config/elevenlabs/api_key` | file exists, is readable, a read-only account call with it succeeds | "Where is the TTS API key file? I read it from the file and never print, paste or log it." |
 | `STILLS` | yes | none | a list: per beat, a video path + timestamp(s), or an image path, with its license/attribution | "For each beat, which picture: a video + moment to grab, or an image file? And its license." |
@@ -1187,7 +1187,7 @@ each beat its still(s) from `STILLS`. Show the beat list (text + which picture) 
 **HARD GATE: no voice is generated before the approver says yes to this exact text.** A changed word is a
 new approval. Record the approval (who, when, a link to their message, the text's sha256) in the manifest.
 The text's sha256 is that of all beat texts in order, joined with one newline, in UTF-8. If `APPROVAL`
-already names the approver and the exact text, record it and proceed.
+already names the approver, the exact text and the link, record it and proceed.
 **Cloned voice of a real person = speech in that person's name:** that person must ALSO say yes to the
 exact text, **personally**, separately from the project owner. An agent may carry the text to them and record
 their yes, but an agent's yes never stands in for theirs. Two approvals, both recorded side by side (who,
@@ -1242,9 +1242,10 @@ file path, length, characters spent, and the Verify numbers. Then print `SEED_RE
   an independent STT (another vendor/model) is reachable, run it too. Where the two disagree on a word,
   list each disputed word with its timestamp in the manifest and the report, so a person listens there;
   never average the disagreement away.
-- **Approvals:** the manifest holds the approver's yes and, for a clone, that person's own yes, each with a link
-  to the message they wrote. Each sha256 matches the delivered beats (F4.1), and each yes is earlier than the
-  call that made each beat. Else FAIL: go back to F4.1, then make the voice again.
+- **Approvals:** look the voice of the delivered beats up in the TTS account again (F4.2). The manifest holds the
+  approver's yes and, for a clone, that person's own yes, each with a link to the message they wrote. Each sha256
+  matches the delivered beats (F4.1), and each yes is earlier than the call that made each beat. Else, or when the
+  account does not list the voice, FAIL: go back to F4.1. Make a beat's voice again only if its yes came later.
 - **Pictures:** extract the middle frame of every beat; open each one and confirm it is the still that beat
   calls for and that no head is cut off. Write what you saw per beat into the manifest.
 - **Length:** delivered duration == sum of beat clip durations ± 0.1 s.
