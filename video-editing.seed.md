@@ -312,7 +312,7 @@ All observable, proven by `## Verify`:
   re-transcribed via Parakeet, contains the intended piece's words. With a reference
   script, every script piece that was actually recorded has a clip (and any genuinely
   missing piece is reported with the verbatim transcript region as proof).
-- **A `manifest.json` / EDL** records, per piece, the Cam A source start, n_frames,
+- **A `manifest.json` / EDL** records, per piece, `vstart` in Cam A's and in Cam B's file, n_frames,
   label, and (script mode) the matched script piece.
 - **No egress incurred.** `aws ce get-cost-and-usage` for `USW2-DataTransfer-Out-Bytes`
   over the run window shows no increase attributable to this work.
@@ -467,7 +467,8 @@ never libx264/x265 for 4K. Standalone clips so concat isn't done here; the *asse
 must use ProRes intermediates or a concat filter (never `-c copy` of separate HEVC → green
 frames). **CAUTION (CEO 2026-07-02): the `-hwaccel … -ss {vstart} -i {vfile}` input-seek above is
 KEYFRAME-SNAP-prone on long-GOP HEVC/H.264 and snaps DIFFERENTLY per codec → A/B desync. For a
-GUARANTEED frame-exact A/B cut, transcode each cam to all-intra ProRes FIRST, then `-ss … -c copy`
+GUARANTEED frame-exact A/B cut, transcode each cam to all-intra ProRes with a constant rate
+(`fps=24000/1001`) FIRST, then `-ss … -c copy`
 (see the Flow-3 "NEVER `-ss`-seek long-GOP originals" rule).** Write `manifest.json` (per piece: `vstart` in Cam A's and in Cam B's file, n_frames, label, matched script piece).
 
 ### Step 6 — Deliver
@@ -491,20 +492,22 @@ Runs as a script; the seed is proven only when it passes.
 4. **A/B picture sync — the offset from the SOURCES, then the picture of every clip.** The camA and camB
    clips share ONE Cam-A audio track by design, so you CANNOT cross-correlate the clips'
    audio to get A/B offset — don't try. Proof of the offset = source-level GCC-PHAT residual between Cam A
-   and Cam B (B at `A_time − offset`) at early/mid/late pieces, each **< ½ frame (≤ 0.021 s)**,
+   and Cam B for every piece, each camera at its own `vstart` from `manifest.json`, **< ½ frame (≤ 0.021 s)**,
    plus a visual side-by-side `sync_check/` clip — build it yourself (don't use
    `render_sidebyside.py`, that's the switched-edit tool): for a sample piece,
-   `ffmpeg -ss <Astart> -t <d> -i CAM_A -ss <Astart-offset_s> -t <d> -i CAM_B -filter_complex
+   `ffmpeg -ss <vstart A> -t <d> -i CAM_A -ss <vstart B> -t <d> -i CAM_B -filter_complex
    "[0:v]scale=-2:720[a];[1:v]scale=-2:720[b];[a][b]hstack" sync_check/<piece>.mp4`.
    `sync.json` records the validated `offset_frames` + `snr`. **Do NOT use `verify_av_sync.py`
    here** — it's built for the switched-edit final cut (cumulative EDL, camera-tagged windows),
    not per-piece clips.
    **Then the picture of every clip, both cameras.** Take three frames of the clip: near its start, its middle and
-   its end. Frame `k` belongs at `t = vstart + k/fps` in that camera's own file (`vstart` from Step 5). Compare it,
+   its end. Frame `k` belongs at `t = start_time + vstart + k/fps` in that camera's own file. Compare it,
    small and grey, with the source frames from 1 s before `t` to 1 s after it. Pick those by the time that each one
    has in the file (`-copyts`, `select='between(t,…)'`), never by a seek. The most similar one must be at most one
-   frame away from `t`. Where nothing moves they all look the same: take another frame. Else FAIL: cut that clip
-   again from an all-intra copy (Step 5). Print clip → the difference in frames.
+   frame away from `t`. Take another frame where nothing moves, and where the camera lost frames (the source has none
+   within one frame of `t`). Else FAIL: cut that clip again from the all-intra copy (Step 5). When the new cut fails
+   too, stop with `BLOCKED_REASON=<clip, camera, difference in frames>`; with a `vstart` below 0, that camera was not
+   running yet. Print clip → the difference in frames.
 5. **Content correctness via Parakeet (not the matcher):** re-transcribe 3 sampled clips
    (incl. one CTA/short piece) through `STT_URL/transcribe`; the returned text matches the
    intended piece (and, script mode, the script line). Print clip→text.
