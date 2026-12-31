@@ -1242,8 +1242,7 @@ file path, length, characters spent, and the Verify numbers. Then print `SEED_RE
   never average the disagreement away.
 - **Cloned voice:** the manifest says whether `VOICE` is a clone of a real person, as the TTS account lists
   it. For a clone, it holds that person's own yes, given before the first call in that voice, and its sha256
-  matches the one computed again from the delivered beats (F4.1). Else FAIL: delete the film and its voice
-  audio, and go back to F4.1.
+  matches the one computed again from the delivered beats (F4.1). Else FAIL: go back to F4.1.
 - **Pictures:** extract the middle frame of every beat; open each one and confirm it is the still that beat
   calls for and that no head is cut off. Write what you saw per beat into the manifest.
 - **Length:** delivered duration == sum of beat clip durations ± 0.1 s.
