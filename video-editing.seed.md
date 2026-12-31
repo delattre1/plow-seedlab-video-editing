@@ -1147,7 +1147,8 @@ loudness-normalized, and the file starts clean (no black first frame) with audio
   beat calls for, and no head or face is cut off by the frame edge.
 - `OUT_DIR/manifest.json` records, per beat: the approved text, voice **name** (never a key), audio length,
   the still(s) with source + timestamp + license, and the cut times; plus the approval record (who, when),
-  characters spent on TTS, and every Verify number. `OUT_DIR/CREDITS.txt` lists every source and its license.
+  for a cloned voice that person's own yes (F4.1), characters spent on TTS, and every Verify number.
+  `OUT_DIR/CREDITS.txt` lists every source and its license.
 
 ## Flow-4 Inputs
 | name | required | default | detect | ask |
@@ -1192,6 +1193,10 @@ when, text sha256, and who relayed it); generate nothing in that voice until bot
 previewing with a stock voice is fine meanwhile.
 
 ### F4.2 — Voice per beat, with timing
+**Before the first call in a cloned voice**, read that person's yes back from the manifest: its sha256 must be
+the sha256 of the text you are about to send. If that yes is not there, make no call and stop with
+`BLOCKED_REASON=<whose yes is missing>`.
+
 One TTS call per beat, the **with-timestamps** variant (character or word alignment), so every beat has
 its own audio file and its own alignment JSON. Same voice, model and settings for every beat. Normalize
 every beat to the same loudness target (two-pass `loudnorm`, −16 LUFS / −1.5 dBTP), 48 kHz stereo. End
@@ -1210,9 +1215,7 @@ Record characters spent.
 - Clip length = the beat's audio length, exactly (integer frame count at 30 fps; pad audio to the video,
   never `-shortest` — that drops the last word).
 - Several stills in one beat: change picture **only at a word boundary** from F4.2's alignment, never
-  mid-word. One still: hold it for the whole beat.
-- Motion: a slow push-in of at most 5% over the clip, or none. It must be smooth: zoom an upscaled copy
-  (≥2× the output) so there is no 1-pixel jitter, then **look** at three consecutive frames to confirm.
+  mid-word. One still: hold it for the whole beat. Every still stands still while it is on screen.
 - Encode: 1920×1080, 30 fps, `yuv420p`, AAC 48 kHz stereo, video and audio the same frame-exact length.
 
 ### F4.5 — Assemble (FLOW 1's join, unchanged)
@@ -1236,6 +1239,10 @@ file path, length, characters spent, and the Verify numbers. Then print `SEED_RE
   an independent STT (another vendor/model) is reachable, run it too. Where the two disagree on a word,
   list each disputed word with its timestamp in the manifest and the report, so a person listens there;
   never average the disagreement away.
+- **Cloned voice:** the manifest says whether `VOICE` is a clone of a real person, as the TTS account lists
+  it. For a clone, it holds that person's own yes, given before the first call in that voice, with the
+  sha256 of the text the film speaks (compute it again from the beats). Else FAIL: delete the film and its
+  voice audio, and go back to F4.1.
 - **Pictures:** extract the middle frame of every beat; open each one and confirm it is the still that beat
   calls for and that no head is cut off. Write what you saw per beat into the manifest.
 - **Length:** delivered duration == sum of beat clip durations ± 0.1 s.
@@ -1249,7 +1256,6 @@ manifest that you did not measure.
   key, then read it only from the file inside the request.
 - **Last word cut:** `-shortest` or a video shorter than its audio. Fix: F4.4 frame-exact length + audio pad.
 - **Picture change mid-word:** cut times not taken from the alignment. Fix: F4.4 word-boundary rule.
-- **Zoom jitter:** zooming a frame-size image with integer steps. Fix: upscale first (F4.4).
 - **Black first frame / A/V drift at joins:** `-c copy` or the concat demuxer. Fix: FLOW 1 F1.2.
 - **Cropped head or blurry upscale:** cover-crop instead of fit, or a sub-720p source. Fix: F4.3.
 - **Rights:** a still or a voice nobody cleared. Fix: only sources with a recorded license/consent in
