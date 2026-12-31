@@ -1187,7 +1187,8 @@ each beat its still(s) from `STILLS`. Show the beat list (text + which picture) 
 **HARD GATE: no voice is generated before the approver says yes to this exact text.** A changed word is a
 new approval. Record the approval (who, when, a link to their message, the text's sha256) in the manifest.
 The text's sha256 is that of all beat texts in order, joined with one newline, in UTF-8. If `APPROVAL`
-already names the approver, the exact text and the link, record it and proceed.
+already gives a yes, open its link. When the approver wrote that message and it says yes to this exact text,
+record it and proceed; else ask.
 **Cloned voice of a real person = speech in that person's name:** that person must ALSO say yes to the
 exact text, **personally**, separately from the project owner. An agent may carry the text to them and record
 their yes, but an agent's yes never stands in for theirs. Two approvals, both recorded side by side (who,
@@ -1244,8 +1245,9 @@ file path, length, characters spent, and the Verify numbers. Then print `SEED_RE
   never average the disagreement away.
 - **Approvals:** look the voice of the delivered beats up in the TTS account again (F4.2). The manifest holds the
   approver's yes and, for a clone, that person's own yes, each with a link to the message they wrote. Each sha256
-  matches the delivered beats (F4.1), and each yes is earlier than the call that made each beat. Else, or when the
-  account does not list the voice, FAIL: go back to F4.1. Make a beat's voice again only if its yes came later.
+  matches the delivered beats (F4.1), and each yes is earlier than the call that made each beat. Else FAIL: go
+  back to F4.1, and make a beat's voice again only if its yes came later. When the account does not list the
+  voice, FAIL: ask for another one (`VOICE`), get the yeses that it needs (F4.1) and make every beat again.
 - **Pictures:** extract the middle frame of every beat; open each one and confirm it is the still that beat
   calls for and that no head is cut off. Write what you saw per beat into the manifest.
 - **Length:** delivered duration == sum of beat clip durations ± 0.1 s.
