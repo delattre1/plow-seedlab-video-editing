@@ -468,10 +468,10 @@ must use ProRes intermediates or a concat filter (never `-c copy` of separate HE
 frames). **CAUTION (CEO 2026-07-02): the `-hwaccel … -ss {vstart} -i {vfile}` input-seek above is
 KEYFRAME-SNAP-prone on long-GOP HEVC/H.264 and snaps DIFFERENTLY per codec → A/B desync. For a
 GUARANTEED frame-exact A/B cut, transcode each cam to all-intra ProRes FIRST, then `-ss … -c copy`
-(see the Flow-3 "NEVER `-ss`-seek long-GOP originals" rule).** Write `manifest.json` (per piece: Cam A start, n_frames, label, matched script piece).
+(see the Flow-3 "NEVER `-ss`-seek long-GOP originals" rule).** Write `manifest.json` (per piece: `vstart` in Cam A's and in Cam B's file, n_frames, label, matched script piece).
 
 ### Step 6 — Deliver
-Place `camA/`, `camB/`, `manifest.json`, `README.txt` under `OUT_DIR`. Optionally also
+Place `camA/`, `camB/`, `manifest.json`, `README.txt` under `OUT_DIR`. Once `## Verify` has passed, optionally also
 copy to the canonical asset location `Sorted Media/<date>/<topic>/AB-processed/` — but only
 if you can derive it: `<date>` = the recording date (footage mtime / a `YYYY-MM-DD` in the
 filename); `<topic>` = a `CANONICAL_TOPIC` given in the Interview (e.g. `danedelattre-<slug>`).
@@ -500,7 +500,7 @@ Runs as a script; the seed is proven only when it passes.
    here** — it's built for the switched-edit final cut (cumulative EDL, camera-tagged windows),
    not per-piece clips.
    **Then the picture of every clip, both cameras.** Take three frames of the clip: near its start, its middle and
-   its end. Frame `k` belongs at `t = astart + k/fps` in Cam A's file and at `t − offset_s` in Cam B's. Compare it,
+   its end. Frame `k` belongs at `t = vstart + k/fps` in that camera's own file (`vstart` from Step 5). Compare it,
    small and grey, with the source frames from 1 s before `t` to 1 s after it. Pick those by the time that each one
    has in the file (`-copyts`, `select='between(t,…)'`), never by a seek. The most similar one must be at most one
    frame away from `t`. Where nothing moves they all look the same: take another frame. Else FAIL: cut that clip
