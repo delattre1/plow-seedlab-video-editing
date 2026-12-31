@@ -488,9 +488,9 @@ Runs as a script; the seed is proven only when it passes.
    `vdur=ffprobe -select_streams v:0 -show_entries stream=duration`,
    `adur=...a:0...`. Any clip failing → FAIL.
 3. **Resolution/fps:** each clip is the source resolution and `r_frame_rate=24000/1001`.
-4. **A/B picture sync — measured from the SOURCES, not the clips.** The camA and camB
+4. **A/B picture sync — the offset from the SOURCES, then the picture of every clip.** The camA and camB
    clips share ONE Cam-A audio track by design, so you CANNOT cross-correlate the clips'
-   audio to get A/B offset — don't try. Proof = source-level GCC-PHAT residual between Cam A
+   audio to get A/B offset — don't try. Proof of the offset = source-level GCC-PHAT residual between Cam A
    and Cam B (B at `A_time − offset`) at early/mid/late pieces, each **< ½ frame (≤ 0.021 s)**,
    plus a visual side-by-side `sync_check/` clip — build it yourself (don't use
    `render_sidebyside.py`, that's the switched-edit tool): for a sample piece,
@@ -499,6 +499,12 @@ Runs as a script; the seed is proven only when it passes.
    `sync.json` records the validated `offset_frames` + `snr`. **Do NOT use `verify_av_sync.py`
    here** — it's built for the switched-edit final cut (cumulative EDL, camera-tagged windows),
    not per-piece clips.
+   **Then the picture of every clip, both cameras.** Take three frames of the clip: near its start, its middle and
+   its end. Frame `k` belongs at `t = astart + k/fps` in Cam A's file and at `t − offset_s` in Cam B's. Compare it,
+   small and grey, with the source frames from 1 s before `t` to 1 s after it. Pick those by the time that each one
+   has in the file (`-copyts`, `select='between(t,…)'`), never by a seek. The most similar one must be at most one
+   frame away from `t`. Where nothing moves they all look the same: take another frame. Else FAIL: cut that clip
+   again from an all-intra copy (Step 5). Print clip → the difference in frames.
 5. **Content correctness via Parakeet (not the matcher):** re-transcribe 3 sampled clips
    (incl. one CTA/short piece) through `STT_URL/transcribe`; the returned text matches the
    intended piece (and, script mode, the script line). Print clip→text.
@@ -558,8 +564,8 @@ Runs as a script; the seed is proven only when it passes.
 
 ## Cleanup
 
-Remove `OUT_DIR` and any staged footage copy on the run host. The Parakeet container and
-the established pipeline stay installed (they are infrastructure, not per-run artifacts).
+Remove any staged footage copy on the run host. `OUT_DIR` stays: it holds the finished clips. The Parakeet
+container and the established pipeline stay installed too (they are infrastructure, not per-run artifacts).
 
 ---
 
